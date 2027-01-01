@@ -41,7 +41,7 @@ function search() {
   // 可輸入多個標籤（空格分隔），會找出全部符合的貼文；支援部分文字
   const words = norm($('q').value).split(/[\s,，#]+/).filter(Boolean);
   const found = words.length ? posts.filter(p => words.every(w => p.tags.some(t => t.includes(w)))) : [];
-  $('status').textContent = found.length ? `找到 ${found.length} 則貼文` : '沒有符合的貼文，試試較短的關鍵字。';
+ $('status').textContent = !words.length ? `共 ${posts.length} 則貼文，請輸入 hashtag 搜尋` : found.length ? `找到 ${found.length} 則貼文` : '沒有符合的貼文，請輸入完整的 hashtag。';
   $('list').replaceChildren(...found.map(p => {
     const card = el('article'), body = el('div');
     const src = p.thumbnail_url || (p.media_type !== 'VIDEO' && p.media_url);
