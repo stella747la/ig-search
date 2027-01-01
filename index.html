@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我的 IG 貼文搜尋</title>
+<style>
+:root{--bg:#f3f5fb;--card:#fff;--text:#1c2140;--sub:#5d6380;--line:#d5d9ea;--tag:#3843c4;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#14172b;--card:#1e2240;--text:#eceefa;--sub:#a6abca;--line:#343a63;--tag:#a3abff;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+main{max-width:46rem;margin:auto;padding:2rem 1rem}
+h1{font-size:1.5rem;margin:0 0 1rem}
+.box{display:flex;align-items:center;gap:.5rem;background:var(--card);border:2px solid var(--tag);border-radius:.75rem;padding:0 1rem}
+.box b{font-size:2rem;color:var(--tag)}
+input{flex:1;min-width:0;border:0;background:none;color:inherit;font:inherit;font-size:1.25rem;padding:.8rem 0;outline:0}
+.box:focus-within{box-shadow:0 0 0 4px color-mix(in srgb,var(--tag) 30%,transparent)}
+button{font:inherit;color:var(--tag);background:none;border:1px solid var(--line);border-radius:2rem;padding:.1rem .7rem;margin:0 .4rem .4rem 0;cursor:pointer}
+#status{color:var(--sub)}
+article{display:flex;gap:1rem;background:var(--card);border:1px solid var(--line);border-radius:.5rem;padding:.8rem;margin-bottom:.8rem}
+img{width:6rem;height:6rem;object-fit:cover;border-radius:.3rem;flex:none}
+article p{margin:.2rem 0;white-space:pre-line;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+a{color:var(--tag)}small{color:var(--sub)}
+</style>
+</head>
+<body>
+<main>
+<h1>我的 IG 貼文搜尋</h1>
+<label class="box"><b>#</b><input id="q" placeholder="輸入 hashtag，例如 旅行" aria-label="hashtag" autocomplete="off"></label>
+<p id="status">讀取貼文中…</p>
+<div id="tags"></div>
+<div id="list"></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const norm = s => s.normalize('NFKC').toLowerCase();
+let posts = [];
+
+function el(name, props = {}) { return Object.assign(document.createElement(name), props); }
+
+function search() {
+  // 可輸入多個標籤（空格分隔），會找出全部符合的貼文；支援部分文字
+  const words = norm($('q').value).split(/[\s,，#]+/).filter(Boolean);
+  const found = words.length ? posts.filter(p => words.every(w => p.tags.some(t => t.includes(w)))) : posts;
+  $('status').textContent = found.length ? `找到 ${found.length} 則貼文` : '沒有符合的貼文，試試較短的關鍵字。';
+  $('list').replaceChildren(...found.map(p => {
+    const card = el('article'), body = el('div');
+    const src = p.thumbnail_url || (p.media_type !== 'VIDEO' && p.media_url);
+    if (src) card.append(el('img', {src, alt: '', loading: 'lazy', onerror() { this.remove(); }}));
+    body.append(
+      el('small', {textContent: (p.timestamp || '').slice(0, 10)}),
+      el('p', {textContent: p.caption || '（沒有文字）'}),
+      el('a', {href: p.permalink, target: '_blank', rel: 'noopener', textContent: '在 Instagram 開啟'})
+    );
+    card.append(body);
+    return card;
+  }));
+}
+
+function showTopTags() {
+  const count = {};
+  posts.forEach(p => p.tags.forEach(t => count[t] = (count[t] || 0) + 1));
+  $('tags').replaceChildren(...Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, 15).map(([t, n]) =>
+    el('button', {textContent: `#${t} (${n})`, onclick() { $('q').value = t; search(); }})));
+}
+
+fetch('posts.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(data => {
+  posts = data.map(p => ({...p, tags: [...new Set([...norm(p.caption || '').matchAll(/#([\p{L}\p{M}\p{N}_]+)/gu)].map(m => m[1]))]}));
+  showTopTags();
+  $('q').oninput = search;
+  search();
+}).catch(() => $('status').textContent = '讀不到 posts.json，請到 GitHub 的 Actions 分頁確認是否執行成功。');
+</script>
+</body>
+</html>
