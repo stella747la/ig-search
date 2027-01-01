@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>我的 IG 貼文搜尋</title>
+<title>Stella 的 IG 貼文搜尋</title>
 <style>
 :root{--bg:#f3f5fb;--card:#fff;--text:#1c2140;--sub:#5d6380;--line:#d5d9ea;--tag:#3843c4;color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--bg:#14172b;--card:#1e2240;--text:#eceefa;--sub:#a6abca;--line:#343a63;--tag:#a3abff;color-scheme:dark}}
@@ -40,7 +40,7 @@ function el(name, props = {}) { return Object.assign(document.createElement(name
 function search() {
   // 可輸入多個標籤（空格分隔），會找出全部符合的貼文；支援部分文字
   const words = norm($('q').value).split(/[\s,，#]+/).filter(Boolean);
-  const found = words.length ? posts.filter(p => words.every(w => p.tags.some(t => t.includes(w)))) : posts;
+  const found = words.length ? posts.filter(p => words.every(w => p.tags.some(t => t.includes(w)))) : [];
   $('status').textContent = found.length ? `找到 ${found.length} 則貼文` : '沒有符合的貼文，試試較短的關鍵字。';
   $('list').replaceChildren(...found.map(p => {
     const card = el('article'), body = el('div');
