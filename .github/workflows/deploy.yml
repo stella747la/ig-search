@@ -1,0 +1,28 @@
+name: 更新並發布
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 20 * * *"   # 台灣時間每天清晨 4 點
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 fetch_posts.py
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+      - run: mkdir _site && cp index.html posts.json _site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: pages
+        uses: actions/deploy-pages@v4
